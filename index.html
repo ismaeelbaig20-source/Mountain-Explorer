@@ -44,7 +44,7 @@ function smooth(a,b,v){const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3
 for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=(i/N-.5)*size,z=(j/N-.5)*size,y=height(x,z);positions.push(x,y,z);uvs.push(i/N,j/N);const t=smooth(48,168,y),dx=height(x+1,z)-height(x-1,z),dz=height(x,z+1)-height(x,z-1),slope=Math.hypot(dx,dz),rock=Math.min(1,smooth(1.2,5.5,slope)*.82+smooth(155,215,y)*.34),noise=(Math.sin(x*.11+Math.sin(z*.07))*Math.cos(z*.13+x*.035)+Math.sin(x*.31-z*.19)*.22)*.018;let r=.19+.13*t+noise,g=.34+.13*(1-t)+noise,bl=.12+.08*t+noise*.4;r=r*(1-rock)+(.34+noise)*rock;g=g*(1-rock)+(.35+noise)*rock;bl=bl*(1-rock)+(.33+noise)*rock;const grassShade=1-smooth(0,8,slope)*.12;const tint=.91+t*.07-rock*.035+noise*.7;colors.push(tint,tint,tint)}
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;indices.push(a,c,b,b,c,d)}
 const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
-const groundMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:THREE.DoubleSide});
+const groundMaterial=new THREE.MeshStandardMaterial({vertexColors:true,map:grassTexture,roughness:1,metalness:0,side:THREE.DoubleSide});
 groundMaterial.onBeforeCompile=shader=>{
  shader.uniforms.uGrassTexture={value:grassTexture};shader.uniforms.uRockTexture={value:rockTexture};
  shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vTerrainUv;\nvarying float vTerrainSteepness;');
