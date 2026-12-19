@@ -6,11 +6,33 @@
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 <script type="module">
 import * as THREE from 'three';
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e5);scene.fog=new THREE.Fog(0x9bc9e5,175,520);
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x9bc9e5);scene.fog=new THREE.Fog(0xa8cfe2,230,760);
 const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1000);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
-scene.add(new THREE.HemisphereLight(0xdaf0ff,0x65745a,2.15));const fill=new THREE.DirectionalLight(0xa9d9ff,.65);fill.position.set(100,70,-120);scene.add(fill);const sun=new THREE.DirectionalLight(0xffe3b5,3);sun.position.set(-100,180,70);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;sun.shadow.bias=-.00025;scene.add(sun);
-const N=512, size=500, positions=[],indices=[],colors=[];
+scene.add(new THREE.HemisphereLight(0xe6f5ff,0x56664c,2.0));const fill=new THREE.DirectionalLight(0xa9d9ff,.65);fill.position.set(100,70,-120);scene.add(fill);const sun=new THREE.DirectionalLight(0xffe8c5,3.1);sun.position.set(-100,180,70);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;sun.shadow.bias=-.00025;scene.add(sun);
+
+function makeGroundTexture(kind){
+ const c=document.createElement('canvas');c.width=c.height=512;const ctx=c.getContext('2d'),im=ctx.createImageData(512,512);
+ let seed=kind==='grass'?7341:9917;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+ for(let y=0;y<512;y++)for(let x=0;x<512;x++){
+  const i=(y*512+x)*4,n=(rnd()-.5)*34,m=(Math.sin(x*.055+Math.sin(y*.031)*3)*Math.cos(y*.047+x*.019))*12;
+  if(kind==='grass'){
+   const patch=Math.sin(x*.021+Math.sin(y*.017)*2)*Math.cos(y*.026-x*.014)*13;
+   im.data[i]=Math.max(0,Math.min(255,91+n*.55+patch));
+   im.data[i+1]=Math.max(0,Math.min(255,132+n+patch));
+   im.data[i+2]=Math.max(0,Math.min(255,65+n*.42+patch*.35));
+  }else{
+   const strata=Math.sin(y*.095+Math.sin(x*.025)*2)*9;
+   im.data[i]=Math.max(0,Math.min(255,112+n+strata+m*.35));
+   im.data[i+1]=Math.max(0,Math.min(255,108+n*.9+strata+m*.3));
+   im.data[i+2]=Math.max(0,Math.min(255,96+n*.78+strata*.8));
+  }
+  im.data[i+3]=255;
+ }
+ ctx.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(24,24);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.colorSpace=THREE.SRGBColorSpace;return t;
+}
+const grassTexture=makeGroundTexture('grass'),rockTexture=makeGroundTexture('rock');
+\nconst N=512, size=500, positions=[],indices=[],colors=[],uvs=[];
 const heightText=await fetch('./terrain_height_97.png.b64').then(r=>{if(!r.ok)throw new Error('Terrain height data unavailable');return r.text()});
 const heightBytes=Uint8Array.from(atob(heightText.trim()),c=>c.charCodeAt(0));
 const heightBitmap=await createImageBitmap(new Blob([heightBytes],{type:'image/png'}));
@@ -19,9 +41,21 @@ const heightCtx=heightCanvas.getContext('2d',{willReadFrequently:true});heightCt
 const heightPixels=heightCtx.getImageData(0,0,heightCanvas.width,heightCanvas.height).data;
 function height(x,z){const u=Math.max(0,Math.min(1,x/size+.5))*(heightCanvas.width-1),v=(1-Math.max(0,Math.min(1,z/size+.5)))*(heightCanvas.height-1),x0=Math.floor(u),z0=Math.floor(v),x1=Math.min(heightCanvas.width-1,x0+1),z1=Math.min(heightCanvas.height-1,z0+1),tx=u-x0,tz=v-z0;const at=(ix,iz)=>heightPixels[(iz*heightCanvas.width+ix)*4];const a=THREE.MathUtils.lerp(at(x0,z0),at(x1,z0),tx),b=THREE.MathUtils.lerp(at(x0,z1),at(x1,z1),tx);return THREE.MathUtils.lerp(a,b,tz)/255*240;}
 function smooth(a,b,v){const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
-for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=(i/N-.5)*size,z=(j/N-.5)*size,y=height(x,z);positions.push(x,y,z);const t=smooth(48,168,y),dx=height(x+1,z)-height(x-1,z),dz=height(x,z+1)-height(x,z-1),slope=Math.hypot(dx,dz),rock=Math.min(1,smooth(1.2,5.5,slope)*.82+smooth(155,215,y)*.34),noise=(Math.sin(x*.11+Math.sin(z*.07))*Math.cos(z*.13+x*.035)+Math.sin(x*.31-z*.19)*.22)*.018;let r=.19+.13*t+noise,g=.34+.13*(1-t)+noise,bl=.12+.08*t+noise*.4;r=r*(1-rock)+(.34+noise)*rock;g=g*(1-rock)+(.35+noise)*rock;bl=bl*(1-rock)+(.33+noise)*rock;const grassShade=1-smooth(0,8,slope)*.12;colors.push(r*grassShade,g*grassShade,bl*grassShade)}
+for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=(i/N-.5)*size,z=(j/N-.5)*size,y=height(x,z);positions.push(x,y,z);uvs.push(i/N,j/N);const t=smooth(48,168,y),dx=height(x+1,z)-height(x-1,z),dz=height(x,z+1)-height(x,z-1),slope=Math.hypot(dx,dz),rock=Math.min(1,smooth(1.2,5.5,slope)*.82+smooth(155,215,y)*.34),noise=(Math.sin(x*.11+Math.sin(z*.07))*Math.cos(z*.13+x*.035)+Math.sin(x*.31-z*.19)*.22)*.018;let r=.19+.13*t+noise,g=.34+.13*(1-t)+noise,bl=.12+.08*t+noise*.4;r=r*(1-rock)+(.34+noise)*rock;g=g*(1-rock)+(.35+noise)*rock;bl=bl*(1-rock)+(.33+noise)*rock;const grassShade=1-smooth(0,8,slope)*.12;const tint=.91+t*.07-rock*.035+noise*.7;colors.push(tint,tint,tint)}
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;indices.push(a,c,b,b,c,d)}
-const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();const terrain=new THREE.Mesh(geo,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.94,metalness:0,side:THREE.DoubleSide}));terrain.receiveShadow=true;terrain.castShadow=true;scene.add(terrain);
+const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));geo.setIndex(indices);geo.computeVertexNormals();
+const groundMaterial=new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0,side:THREE.DoubleSide});
+groundMaterial.onBeforeCompile=shader=>{
+ shader.uniforms.uGrassTexture={value:grassTexture};shader.uniforms.uRockTexture={value:rockTexture};
+ shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vTerrainUv;\nvarying float vTerrainSteepness;');
+ shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvTerrainSteepness=1.0-abs(normalize(objectNormal).y);');
+ shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvTerrainUv=uv;');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uGrassTexture;\nuniform sampler2D uRockTexture;\nvarying vec2 vTerrainUv;\nvarying float vTerrainSteepness;');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec3 grassDetail=texture2D(uGrassTexture,vTerrainUv*24.0).rgb;\nvec3 rockDetail=texture2D(uRockTexture,vTerrainUv*24.0).rgb;\nfloat rockBlend=smoothstep(0.20,0.48,vTerrainSteepness);\ndiffuseColor.rgb*=mix(grassDetail,rockDetail,rockBlend);');
+};
+groundMaterial.customProgramCacheKey=()=> 'mountain-ground-textures-v2';
+const terrain=new THREE.Mesh(geo,groundMaterial);
+terrain.receiveShadow=true;terrain.castShadow=true;scene.add(terrain);
 const player=new THREE.Group();scene.add(player);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.7,1.5,5,10),new THREE.MeshStandardMaterial({color:0x29384b}));body.position.y=1.2;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.48,16,12),new THREE.MeshStandardMaterial({color:0xd8ad91}));head.position.y=2.35;player.add(head);
 const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);function groundY(x,z){ray.set(new THREE.Vector3(x,250,z),down);const h=ray.intersectObject(terrain);return h.length?h[0].point.y:0}
 player.position.set(0,groundY(0,0),0);let yaw=0,pitch=.22,dist=10,vY=0,onGround=true,mx=0,mz=0,drag=false,lastX=0,lastY=0;const cameraPointers=new Map();let pinchStart=0,pinchDist=dist;const keys={};
