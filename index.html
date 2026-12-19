@@ -32,7 +32,8 @@ function makeGroundTexture(kind){
  ctx.putImageData(im,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(24,24);t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());t.colorSpace=THREE.SRGBColorSpace;return t;
 }
 const grassTexture=makeGroundTexture('grass'),rockTexture=makeGroundTexture('rock');
-\nconst N=512, size=500, positions=[],indices=[],colors=[],uvs=[];
+
+const N=512, size=500, positions=[],indices=[],colors=[],uvs=[];
 const heightText=await fetch('./terrain_height_97.png.b64').then(r=>{if(!r.ok)throw new Error('Terrain height data unavailable');return r.text()});
 const heightBytes=Uint8Array.from(atob(heightText.trim()),c=>c.charCodeAt(0));
 const heightBitmap=await createImageBitmap(new Blob([heightBytes],{type:'image/png'}));
