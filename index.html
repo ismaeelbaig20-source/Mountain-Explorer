@@ -58,7 +58,7 @@ groundMaterial.customProgramCacheKey=()=> 'mountain-ground-textures-v2';
 const terrain=new THREE.Mesh(geo,groundMaterial);
 terrain.receiveShadow=true;terrain.castShadow=true;scene.add(terrain);
 const player=new THREE.Group();scene.add(player);const body=new THREE.Mesh(new THREE.CapsuleGeometry(.7,1.5,5,10),new THREE.MeshStandardMaterial({color:0x29384b}));body.position.y=1.2;player.add(body);const head=new THREE.Mesh(new THREE.SphereGeometry(.48,16,12),new THREE.MeshStandardMaterial({color:0xd8ad91}));head.position.y=2.35;player.add(head);
-const ray=new THREE.Raycaster(),down=new THREE.Vector3(0,-1,0);function groundY(x,z){ray.set(new THREE.Vector3(x,250,z),down);const h=ray.intersectObject(terrain);return h.length?h[0].point.y:0}
+function groundY(x,z){return height(x,z)}
 player.position.set(0,groundY(0,0),0);let yaw=0,pitch=.22,dist=10,vY=0,onGround=true,mx=0,mz=0,drag=false,lastX=0,lastY=0;const cameraPointers=new Map();let pinchStart=0,pinchDist=dist;const keys={};
 addEventListener('keydown',e=>keys[e.code]=true);addEventListener('keyup',e=>keys[e.code]=false);
 function isControl(e){return !!e.target.closest('#stick,#jump')}
