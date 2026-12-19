@@ -11,7 +11,13 @@ const camera=new THREE.PerspectiveCamera(58,innerWidth/innerHeight,.1,1000);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
 scene.add(new THREE.HemisphereLight(0xdaf0ff,0x65745a,2.15));const fill=new THREE.DirectionalLight(0xa9d9ff,.65);fill.position.set(100,70,-120);scene.add(fill);const sun=new THREE.DirectionalLight(0xffe3b5,3);sun.position.set(-100,180,70);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.camera.left=-180;sun.shadow.camera.right=180;sun.shadow.camera.top=180;sun.shadow.camera.bottom=-180;sun.shadow.bias=-.00025;scene.add(sun);
 const N=260, size=500, positions=[],indices=[],colors=[];
-function height(x,z){const r=Math.hypot(x,z),a=Math.atan2(z,x);const ridge=Math.exp(-Math.pow((r-155)/48,2));const peaks=0.58+0.42*Math.pow(Math.sin(a*3+0.7),2);const outer=Math.exp(-Math.pow((r-220)/55,2));const rolling=9*Math.sin(x*.035)*Math.cos(z*.027)+5*Math.sin((x+z)*.055);return 3+ridge*92*peaks+outer*26+rolling;}
+const heightText=await fetch('./terrain_height_97.png.b64').then(r=>{if(!r.ok)throw new Error('Terrain height data unavailable');return r.text()});
+const heightBytes=Uint8Array.from(atob(heightText.trim()),c=>c.charCodeAt(0));
+const heightBitmap=await createImageBitmap(new Blob([heightBytes],{type:'image/png'}));
+const heightCanvas=document.createElement('canvas');heightCanvas.width=heightBitmap.width;heightCanvas.height=heightBitmap.height;
+const heightCtx=heightCanvas.getContext('2d',{willReadFrequently:true});heightCtx.drawImage(heightBitmap,0,0);
+const heightPixels=heightCtx.getImageData(0,0,heightCanvas.width,heightCanvas.height).data;
+function height(x,z){const u=Math.max(0,Math.min(.99999,x/size+.5)),v=Math.max(0,Math.min(.99999,z/size+.5));const ix=Math.floor(u*(heightCanvas.width-1)),iz=Math.floor((1-v)*(heightCanvas.height-1));return heightPixels[(iz*heightCanvas.width+ix)*4]/255*215;}
 function smooth(a,b,v){const t=Math.max(0,Math.min(1,(v-a)/(b-a)));return t*t*(3-2*t)}
 for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=(i/N-.5)*size,z=(j/N-.5)*size,y=height(x,z);positions.push(x,y,z);const t=smooth(25,112,y),dx=height(x+1,z)-height(x-1,z),dz=height(x,z+1)-height(x,z-1),rock=smooth(.7,2.1,Math.hypot(dx,dz))*.78+smooth(80,120,y)*.3,n=(Math.sin(x*.17+Math.sin(z*.12))*Math.cos(z*.19+x*.04)+1)*.022;let r=.25+.13*t+n,g=.46-.04*t+n,bl=.21+.12*t+n*.5;r=r*(1-rock)+.43*rock;g=g*(1-rock)+.45*rock;bl=bl*(1-rock)+.43*rock;colors.push(r,g,bl)}
 for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;indices.push(a,c,b,b,c,d)}
