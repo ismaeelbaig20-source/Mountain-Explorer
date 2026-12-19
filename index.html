@@ -51,6 +51,7 @@ groundMaterial.onBeforeCompile=shader=>{
  shader.vertexShader=shader.vertexShader.replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\nvTerrainSteepness=1.0-abs(normalize(objectNormal).y);');
  shader.vertexShader=shader.vertexShader.replace('#include <uv_vertex>','#include <uv_vertex>\nvTerrainUv=uv;');
  shader.fragmentShader=shader.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uGrassTexture;\nuniform sampler2D uRockTexture;\nvarying vec2 vTerrainUv;\nvarying float vTerrainSteepness;');
+ shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>','');
  shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nvec3 grassDetail=texture2D(uGrassTexture,vTerrainUv*24.0).rgb;\nvec3 rockDetail=texture2D(uRockTexture,vTerrainUv*24.0).rgb;\nfloat rockBlend=smoothstep(0.20,0.48,vTerrainSteepness);\ndiffuseColor.rgb*=mix(grassDetail,rockDetail,rockBlend);');
 };
 groundMaterial.customProgramCacheKey=()=> 'mountain-ground-textures-v2';
